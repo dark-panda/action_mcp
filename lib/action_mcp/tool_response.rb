@@ -26,6 +26,19 @@ module ActionMCP
       raise ArgumentError, "structuredContent must be a JSON object" unless content.is_a?(Hash)
 
       @structured_content = Content::Validation.copy_object!(content, "structuredContent")
+
+      if ActionMCP.configuration.include_serialized_structured_content_in_response
+        # Replace rather than append, so setting structured content again
+        # leaves a single serialized copy that matches the latest value.
+        @contents.reject! { |block| block.equal?(@serialized_structured_content) }
+        @serialized_structured_content = {
+          type: "text",
+          text: content.to_json
+        }
+        @contents << @serialized_structured_content
+      end
+
+      content
     end
 
     # Report a tool execution error (as opposed to protocol error)
