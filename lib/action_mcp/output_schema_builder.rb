@@ -18,12 +18,12 @@ module ActionMCP
 
     # Define a property with specified type
     # @param name [Symbol] Property name
-    # @param type [String] JSON Schema type
+    # @param type [String, Symbol] JSON Schema type
     # @param required [Boolean] Whether the property is required
     # @param description [String] Property description
     # @param options [Hash] Additional JSON Schema options
     def property(name, type: "string", required: false, description: nil, **options)
-      schema = { "type" => type }
+      schema = { "type" => type.to_s }
       schema["description"] = description if description
       schema.merge!(options) if options.any?
 

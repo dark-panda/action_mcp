@@ -394,7 +394,7 @@ module ActionMCP
     # in the tool's schema, and creates an ActiveModel attribute for it.
     #
     # @param prop_name [Symbol, String] The property name.
-    # @param type [String] The JSON Schema type (default: "string").
+    # @param type [String, Symbol] The JSON Schema type (default: "string").
     # @param description [String, nil] Optional description for the property.
     # @param required [Boolean] Whether the property is required (default: false).
     # @param default [Object, nil] The default value for the property.
@@ -415,7 +415,7 @@ module ActionMCP
       invalidate_schema_cache
 
       # Build the JSON Schema definition.
-      prop_definition = { type: type }
+      prop_definition = { type: type.to_s }
       prop_definition[:description] = description if description && !description.empty?
       prop_definition.merge!(schema_keywords(opts)) if opts.any?
 
@@ -434,7 +434,7 @@ module ActionMCP
     # Defines a collection property for the tool.
     #
     # @param prop_name [Symbol, String] The collection property name.
-    # @param type [String] The type for collection items.
+    # @param type [String, Symbol] The type for collection items.
     # @param description [String, nil] Optional description for the collection.
     # @param required [Boolean] Whether the collection is required (default: false).
     # @param default [Array, nil] The default value for the collection.
@@ -448,6 +448,8 @@ module ActionMCP
     #   collection :labels, type: "string", enum: -> { current_user.labels }, min_items: 1, unique_items: true
     def self.collection(prop_name, type:, description: nil, required: false, default: [], **opts)
       raise ArgumentError, "Type is required for a collection" if type.nil?
+
+      type = type.to_s
 
       if _property_aliases.key?(prop_name.to_s)
         raise ArgumentError, "Cannot define collection '#{prop_name}' because it is already defined as an alias"

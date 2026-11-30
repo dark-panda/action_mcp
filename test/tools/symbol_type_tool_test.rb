@@ -1,0 +1,53 @@
+# frozen_string_literal: true
+
+require "test_helper"
+
+class SymbolTypeToolTest < ActiveSupport::TestCase
+  include ActionMCP::TestHelper
+
+  test "tool is registered and available" do
+    assert ActionMCP.tools.key?("symbol_type")
+    assert_equal SymbolTypeTool, ActionMCP.tools["symbol_type"]
+  end
+
+  test "symbol types are emitted as strings in the input schema" do
+    properties = SymbolTypeTool.to_h[:inputSchema][:properties]
+
+    assert_equal "number", properties["number_a"][:type]
+    assert_equal "number", properties["number_b"][:type]
+    assert_equal "integer", properties["counts"][:items][:type]
+  end
+
+  test "symbol types cast attributes like their string equivalents" do
+    tool = SymbolTypeTool.new(number_a: "1.5", number_b: "2", counts: [ "3" ])
+
+    assert_equal 1.5, tool.number_a
+    assert_equal 2.0, tool.number_b
+    assert_equal [ 3 ], tool.counts
+  end
+
+  test "validates required properties declared with symbol types" do
+    tool = SymbolTypeTool.new
+
+    assert_not tool.valid?
+    assert tool.errors[:base].any? { |message| message.include?("number_a") }
+  end
+
+  test "rejects non-numeric values for symbol-typed properties" do
+    tool = SymbolTypeTool.from_wire("number_a" => "not a number", "number_b" => 2)
+
+    assert_not tool.valid?
+    assert tool.errors[:base].any? { |message| message.include?("number_a") }
+  end
+
+  test "output schema accepts symbol types" do
+    tool_class = Class.new(ApplicationMCPTool) do
+      tool_name "symbol_output_schema_tool"
+      output_schema do
+        property :name, type: :string, required: true
+      end
+    end
+
+    assert_equal "string", tool_class._output_schema["properties"]["name"]["type"]
+  end
+end
