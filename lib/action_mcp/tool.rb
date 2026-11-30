@@ -415,7 +415,7 @@ module ActionMCP
       invalidate_schema_cache
 
       # Build the JSON Schema definition.
-      prop_definition = { type: type.to_s }
+      prop_definition = { type: normalize_schema_type(type) }
       prop_definition[:description] = description if description && !description.empty?
       prop_definition.merge!(schema_keywords(opts)) if opts.any?
 
@@ -449,7 +449,7 @@ module ActionMCP
     def self.collection(prop_name, type:, description: nil, required: false, default: [], **opts)
       raise ArgumentError, "Type is required for a collection" if type.nil?
 
-      type = type.to_s
+      type = normalize_schema_type(type)
 
       if _property_aliases.key?(prop_name.to_s)
         raise ArgumentError, "Cannot define collection '#{prop_name}' because it is already defined as an alias"
@@ -722,5 +722,13 @@ module ActionMCP
     end
 
     private_class_method :map_json_type_to_active_model_type
+
+    # JSON Schema types may be given as Symbols, or as a list of types such as
+    # ["string", "null"]; both end up as Strings in the schema.
+    def self.normalize_schema_type(type)
+      type.is_a?(Array) ? type.map(&:to_s) : type.to_s
+    end
+
+    private_class_method :normalize_schema_type
   end
 end

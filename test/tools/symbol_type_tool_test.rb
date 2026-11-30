@@ -50,4 +50,23 @@ class SymbolTypeToolTest < ActiveSupport::TestCase
 
     assert_equal "string", tool_class._output_schema["properties"]["name"]["type"]
   end
+
+  test "array types pass through as lists of strings" do
+    tool_class = Class.new(ApplicationMCPTool) do
+      tool_name "nullable_type_tool"
+      property :name, type: [ "string", :null ]
+      collection :tags, type: [ :string, "null" ]
+      output_schema do
+        property :name, type: [ "string", :null ], required: true
+      end
+    end
+
+    properties = tool_class.to_h[:inputSchema][:properties]
+    assert_equal [ "string", "null" ], properties["name"][:type]
+    assert_equal [ "string", "null" ], properties["tags"][:items][:type]
+    assert_equal [ "string", "null" ], tool_class._output_schema["properties"]["name"]["type"]
+
+    assert tool_class.from_wire("name" => nil, "tags" => [ "a", nil ]).valid?
+    assert_not tool_class.from_wire("name" => 1).valid?
+  end
 end
