@@ -69,4 +69,23 @@ class SymbolTypeToolTest < ActiveSupport::TestCase
     assert tool_class.from_wire("name" => nil, "tags" => [ "a", nil ]).valid?
     assert_not tool_class.from_wire("name" => 1).valid?
   end
+
+  test "symbols nested in schema options are accepted" do
+    tool_class = Class.new(ApplicationMCPTool) do
+      tool_name "nested_symbol_type_tool"
+      property :filters, type: :object, properties: { level: { type: :string, enum: [ :low, :high ] } }
+      collection :ids, type: :integer
+      output_schema do
+        property :tags, type: :array, items: { type: :string }, required: true
+        array :scores, items: { type: :number }
+      end
+    end
+
+    assert tool_class.from_wire("filters" => { "level" => "low" }, "ids" => [ 1 ]).valid?
+    assert_not tool_class.from_wire("filters" => { "level" => "medium" }).valid?
+    assert_not tool_class.from_wire("ids" => [ "x" ]).valid?
+    schemer = tool_class.output_schemer
+    assert_empty ActionMCP::SchemaValidator.validate(schemer, { "tags" => [ "a" ], "scores" => [ 1.5 ] })
+    assert_not_empty ActionMCP::SchemaValidator.validate(schemer, { "tags" => [ 1 ] })
+  end
 end

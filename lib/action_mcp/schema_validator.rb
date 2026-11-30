@@ -9,7 +9,7 @@ module ActionMCP
     module_function
 
     def compile(schema, context: "JSON Schema")
-      normalized_schema = normalize(schema)
+      normalized_schema = normalize_schema(schema)
       schema_errors = JSONSchemer.validate_schema(normalized_schema).to_a
 
       if schema_errors.any?
@@ -27,6 +27,22 @@ module ActionMCP
 
     def error_messages(errors)
       errors.filter_map { |error| error["error"] }.uniq
+    end
+
+    # Schemas are compiled as they appear on the wire, where JSON has no
+    # Symbols: keys and Symbol values at any depth become Strings, so
+    # `items: { type: :string }` or `enum: [:low, :high]` work as written.
+    def normalize_schema(value)
+      case value
+      when Hash
+        value.each_with_object({}) { |(key, item), result| result[key.to_s] = normalize_schema(item) }
+      when Array
+        value.map { |item| normalize_schema(item) }
+      when Symbol
+        value.to_s
+      else
+        value
+      end
     end
 
     def normalize(value)
