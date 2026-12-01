@@ -33,6 +33,26 @@ class StructuredContentValidationTest < ActiveSupport::TestCase
     assert_equal 42, result.structured_content[:count]
   end
 
+  test "structured content is validated in the JSON form the client receives" do
+    tool_class = Class.new(ApplicationMCPTool) do
+      tool_name "date_output_tool"
+      output_schema do
+        property :due_date, type: "string", format: "date", required: true
+        property :ratio, type: "number", required: true
+      end
+
+      def perform
+        render(structured: { due_date: Date.new(2026, 12, 1), ratio: 28.571428571428573 })
+      end
+    end
+
+    result = tool_class.new.call
+
+    assert_not result.is_error, result.to_h.inspect
+    assert_equal Date.new(2026, 12, 1), result.structured_content[:due_date]
+    assert_equal 28.571428571428573, result.structured_content[:ratio]
+  end
+
   test "tool with an output schema must return structured content" do
     result = StockReportTool.call(detail: "text")
 

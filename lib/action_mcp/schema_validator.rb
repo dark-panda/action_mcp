@@ -45,15 +45,12 @@ module ActionMCP
       end
     end
 
+    # Values are validated in the JSON form the client receives: a Date is
+    # validated as "2026-12-01", a Symbol as a String, any object through its
+    # as_json. Only the copy being validated changes, never the caller's value.
+    # Floats pass through as_json unchanged, so no precision is lost.
     def normalize(value)
-      case value
-      when Hash
-        value.deep_stringify_keys
-      when Array
-        value.map { |item| normalize(item) }
-      else
-        value
-      end
+      value.as_json
     end
   end
 end
