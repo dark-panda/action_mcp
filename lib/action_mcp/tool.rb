@@ -114,13 +114,33 @@ module ActionMCP
         from_wire(arguments).call
       end
 
-      # Builds a tool from decoded MCP arguments. The untouched input is kept
-      # for JSON Schema validation before ActiveModel coercion.
+      # Builds a tool from decoded MCP arguments. The input is kept for JSON
+      # Schema validation before ActiveModel coercion, minus null arguments the
+      # schema does not allow (see #without_null_arguments).
       def from_wire(arguments)
+        arguments = without_null_arguments(arguments)
         new(arguments).tap do |tool|
           tool.instance_variable_set(:@_wire_arguments, arguments)
         end
       end
+
+      # Clients often send null for an optional argument they mean to leave
+      # alone. A top-level null for a declared property (or alias) whose type
+      # does not include "null" is treated as omitted, so it gets its default
+      # and a required property sent as null is still reported as missing.
+      # Nested values and undeclared keys are left as they are.
+      def without_null_arguments(arguments)
+        return arguments unless arguments.is_a?(Hash)
+
+        arguments.reject do |key, value|
+          next false unless value.nil?
+
+          property_name = _property_aliases.fetch(key.to_s, key.to_s)
+          definition = _schema_properties[property_name]
+          definition && !Array(definition[:type] || definition["type"]).map(&:to_s).include?("null")
+        end
+      end
+      private :without_null_arguments
 
       # Helper methods for checking annotations
       def read_only?

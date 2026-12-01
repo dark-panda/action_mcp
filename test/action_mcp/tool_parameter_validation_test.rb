@@ -86,8 +86,9 @@ class ActionMCP::ToolParameterValidationTest < ActiveSupport::TestCase
   test "rejects nil for required number parameter" do
     tool = AddTool.from_wire(x: nil, y: 5)
 
+    # A null argument counts as omitted, so a required one is reported missing.
     refute tool.valid?
-    assert_match(/not a number/, tool.errors.full_messages.join)
+    assert_match(/missing required properties: x/, tool.errors.full_messages.join)
   end
 
   test "handles zero values correctly" do
