@@ -115,32 +115,68 @@ module ActionMCP
       end
 
       # Builds a tool from decoded MCP arguments. The input is kept for JSON
-      # Schema validation before ActiveModel coercion, minus null arguments the
-      # schema does not allow (see #without_null_arguments).
+      # Schema validation before ActiveModel coercion, after the leniency
+      # applied by #normalize_wire_arguments.
       def from_wire(arguments)
-        arguments = without_null_arguments(arguments)
+        arguments = normalize_wire_arguments(arguments)
         new(arguments).tap do |tool|
           tool.instance_variable_set(:@_wire_arguments, arguments)
         end
       end
 
-      # Clients often send null for an optional argument they mean to leave
-      # alone. A top-level null for a declared property (or alias) whose type
-      # does not include "null" is treated as omitted, so it gets its default
-      # and a required property sent as null is still reported as missing.
-      # Nested values and undeclared keys are left as they are.
-      def without_null_arguments(arguments)
+      # Top-level leniency for wire arguments, matching what apps relied on
+      # before 0.200. Nested values and undeclared keys are left as they are.
+      #
+      # * Clients often send null for an optional argument they mean to leave
+      #   alone. A null for a declared property (or alias) whose type does not
+      #   include "null" is treated as omitted, so it gets its default and a
+      #   required property sent as null is still reported as missing.
+      # * A numeric String for an integer or number property ("10", "3.5") is
+      #   converted when it parses; otherwise it is left for validation to
+      #   reject.
+      def normalize_wire_arguments(arguments)
         return arguments unless arguments.is_a?(Hash)
 
-        arguments.reject do |key, value|
-          next false unless value.nil?
+        arguments.each_with_object({}) do |(key, value), result|
+          types = wire_property_types(key)
 
-          property_name = _property_aliases.fetch(key.to_s, key.to_s)
-          definition = _schema_properties[property_name]
-          definition && !Array(definition[:type] || definition["type"]).map(&:to_s).include?("null")
+          if types.nil?
+            result[key] = value
+          elsif value.nil?
+            result[key] = value if types.include?("null")
+          else
+            result[key] = coerce_numeric_string(value, types)
+          end
         end
       end
-      private :without_null_arguments
+      private :normalize_wire_arguments
+
+      # The declared JSON Schema types for a wire argument, or nil when the key
+      # is not a declared property or alias.
+      def wire_property_types(key)
+        property_name = _property_aliases.fetch(key.to_s, key.to_s)
+        definition = _schema_properties[property_name]
+        return unless definition
+
+        Array(definition[:type] || definition["type"]).map(&:to_s)
+      end
+      private :wire_property_types
+
+      def coerce_numeric_string(value, types)
+        return value unless value.is_a?(String)
+        return value if types.include?("string")
+
+        if types.include?("integer")
+          Integer(value, 10)
+        elsif types.include?("number")
+          Float(value)
+        else
+          value
+        end
+      rescue ArgumentError
+        value
+      end
+      private :coerce_numeric_string
 
       # Helper methods for checking annotations
       def read_only?

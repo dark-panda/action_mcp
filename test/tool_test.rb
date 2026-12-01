@@ -156,11 +156,9 @@ class ToolExecutionTest < ActiveSupport::TestCase
     assert_tool_output([ { type: "text", text: "16.0" } ], result)
   end
 
-  test "AddTool rejects numeric strings on the MCP boundary" do
-    result = execute_tool_with_error("add", x: "5", y: "10")
-
-    assert result.error?
-    assert_equal true, result.to_h[:isError]
+  test "AddTool accepts numeric strings on the MCP boundary, as before 0.200" do
+    result = execute_tool("add", x: "5", y: "10")
+    assert_tool_output([ { type: "text", text: "15.0" } ], result)
   end
 
   test "AddTool returns an error for invalid input" do

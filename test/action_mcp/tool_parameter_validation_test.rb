@@ -26,11 +26,12 @@ class ActionMCP::ToolParameterValidationTest < ActiveSupport::TestCase
     assert_equal 2.71, tool.y
   end
 
-  test "rejects numeric strings before ActiveModel coercion" do
+  test "accepts numeric strings on the wire, as before 0.200" do
     tool = AddTool.from_wire(x: "3.14", y: "2.71")
 
-    refute tool.valid?
-    assert_equal true, tool.call.to_h[:isError]
+    assert tool.valid?, tool.errors.full_messages.inspect
+    assert_equal 3.14, tool.x
+    assert_not tool.call.error?
   end
 
   test "rejects invalid number strings" do
