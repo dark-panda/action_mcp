@@ -395,8 +395,11 @@ module ActionMCP
         self._dynamic_schema = nil
       end
 
+      # Input formats are annotations, not assertions, as before 0.200: apps
+      # send "" to clear an optional date, or a plain date for a date-time.
+      # Output (structured content) still asserts formats.
       def compile_input_schemer(schema)
-        SchemaValidator.compile(schema, context: "input schema for #{tool_name}")
+        SchemaValidator.compile(schema, context: "input schema for #{tool_name}", format: false)
       end
 
       # DSL keywords arrive in Ruby style (max_items) and leave as JSON Schema (maxItems).

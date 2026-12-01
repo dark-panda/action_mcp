@@ -8,7 +8,9 @@ module ActionMCP
 
     module_function
 
-    def compile(schema, context: "JSON Schema")
+    # format: false compiles `format` as an annotation only, as draft 2020-12
+    # does by default, instead of asserting it.
+    def compile(schema, context: "JSON Schema", format: true)
       normalized_schema = normalize_schema(schema)
       schema_errors = JSONSchemer.validate_schema(normalized_schema).to_a
 
@@ -16,7 +18,7 @@ module ActionMCP
         raise ArgumentError, "Invalid #{context}: #{error_messages(schema_errors).join(', ')}"
       end
 
-      JSONSchemer.schema(normalized_schema)
+      JSONSchemer.schema(normalized_schema, format: format)
     rescue JSONSchemer::UnknownRef => e
       raise ArgumentError, "Invalid #{context}: unknown schema dialect or reference #{e.message.inspect}"
     end

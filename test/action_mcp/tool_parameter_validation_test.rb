@@ -151,7 +151,8 @@ class ActionMCP::ToolParameterValidationTest < ActiveSupport::TestCase
     messages = tool.errors.full_messages.join(" ")
     assert_match(/not one of/, messages)
     assert_match(/greater than: 65535/, messages)
-    assert_match(/does not match format: uri/, messages)
+    # Input formats are annotations, as before 0.200; output still asserts them.
+    assert_no_match(/does not match format/, messages)
     assert_match(/not a boolean/, messages)
     assert_match(/disallowed additional property/, messages)
   end
