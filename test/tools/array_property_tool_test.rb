@@ -60,6 +60,44 @@ class ArrayPropertyToolTest < ActiveSupport::TestCase
     assert_equal [ "a", 1 ], tool.ids
   end
 
+  test "an omitted array property stays nil for every items type" do
+    [ { type: :string }, { type: :integer }, { type: :number }, { type: :object }, nil ].each do |items|
+      tool = (items ? array_tool(items: items) : array_tool).new
+
+      assert tool.valid?, "#{items.inspect}: #{tool.errors.full_messages.inspect}"
+      assert_nil tool.ids, "items #{items.inspect}"
+    end
+  end
+
+  test "an explicitly empty array is kept as an empty array" do
+    tool = array_tool(items: { type: :string }).new(ids: [])
+
+    assert tool.valid?, tool.errors.full_messages.inspect
+    assert_equal [], tool.ids
+  end
+
+  test "a required array property must be provided in a direct call" do
+    tool_class = Class.new(ApplicationMCPTool) do
+      tool_name "required_array_property_tool"
+      property :ids, type: :array, items: { type: :string }, required: true
+    end
+
+    missing = tool_class.new
+    assert_not missing.valid?
+    assert missing.errors[:base].any? { |message| message.include?("ids") }, missing.errors.full_messages.inspect
+
+    assert tool_class.new(ids: [ "a" ]).valid?
+  end
+
+  test "collections still default to an empty array" do
+    tool_class = Class.new(ApplicationMCPTool) do
+      tool_name "collection_default_tool"
+      collection :tags, type: :string
+    end
+
+    assert_equal [], tool_class.new.tags
+  end
+
   test "the emitted JSON Schema is unchanged" do
     property = array_tool(items: { type: :string }).to_h[:inputSchema][:properties]["ids"]
 

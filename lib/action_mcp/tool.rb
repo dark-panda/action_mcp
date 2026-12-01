@@ -430,6 +430,7 @@ module ActionMCP
 
     # Arrays are backed by the same typed array attributes #collection uses,
     # chosen from `items`; anything else is kept as given rather than cast.
+    # Unlike a collection, an omitted array property stays nil rather than [].
     def self.property_attribute_type(type, opts)
       return map_json_type_to_active_model_type(type) unless type.to_s == "array"
 
@@ -437,9 +438,9 @@ module ActionMCP
       item_type = items.is_a?(Hash) ? (items[:type] || items["type"]) : nil
 
       case item_type.to_s
-      when "string"  then :string_array
-      when "integer" then :integer_array
-      when "number"  then Types::FloatArrayType.new
+      when "string"  then Types::OptionalArrayType.new(:string_array)
+      when "integer" then Types::OptionalArrayType.new(:integer_array)
+      when "number"  then Types::OptionalArrayType.new(Types::FloatArrayType.new)
       else ActiveModel::Type::Value.new
       end
     end
