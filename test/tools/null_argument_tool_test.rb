@@ -27,7 +27,7 @@ class NullArgumentToolTest < ActiveSupport::TestCase
 
     assert tool.valid?, tool.errors.full_messages.inspect
     assert_nil tool.renewal_date
-    assert_not tool_class.call("name" => "a", "renewal_date" => nil).is_error
+    assert_not tool_class.call("name" => "a", "renewal_date" => nil).error?
   end
 
   test "an optional property sent as null gets its default, as if omitted" do

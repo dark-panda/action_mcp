@@ -48,7 +48,7 @@ class StructuredContentValidationTest < ActiveSupport::TestCase
 
     result = tool_class.new.call
 
-    assert_not result.is_error, result.to_h.inspect
+    assert_not result.error?, result.to_h.inspect
     assert_equal Date.new(2026, 12, 1), result.structured_content[:due_date]
     assert_equal 28.571428571428573, result.structured_content[:ratio]
   end

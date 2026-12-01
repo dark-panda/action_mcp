@@ -21,7 +21,7 @@ class ArrayPropertyToolTest < ActiveSupport::TestCase
 
     assert tool.valid?, tool.errors.full_messages.inspect
     assert_equal [ "a", "b" ], tool.ids
-    assert_not tool.call.is_error
+    assert_not tool.call.error?
   end
 
   test "items given with String keys and values are honoured" do
