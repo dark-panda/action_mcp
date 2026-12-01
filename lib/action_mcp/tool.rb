@@ -425,8 +425,26 @@ module ActionMCP
       self._required_properties = new_required
 
       # Map the JSON Schema type to an ActiveModel attribute type.
-      attribute prop_name, map_json_type_to_active_model_type(type), default: default
+      attribute prop_name, property_attribute_type(type, opts), default: default
     end
+
+    # Arrays are backed by the same typed array attributes #collection uses,
+    # chosen from `items`; anything else is kept as given rather than cast.
+    def self.property_attribute_type(type, opts)
+      return map_json_type_to_active_model_type(type) unless type.to_s == "array"
+
+      items = opts[:items] || opts["items"]
+      item_type = items.is_a?(Hash) ? (items[:type] || items["type"]) : nil
+
+      case item_type.to_s
+      when "string"  then :string_array
+      when "integer" then :integer_array
+      when "number"  then Types::FloatArrayType.new
+      else ActiveModel::Type::Value.new
+      end
+    end
+
+    private_class_method :property_attribute_type
 
     # --------------------------------------------------------------------------
     # Collection DSL
